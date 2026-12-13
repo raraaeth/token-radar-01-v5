@@ -3,7 +3,9 @@
 // click: a verification strip recomputes the model's integrity in the page (watchlist coverage,
 // ranks, ordering, every row's decomposition), a hero panel decomposes the top protocol's value
 // factor by factor with its peer evidence and sensitivity pair, and its farm plan is priced at
-// three budgets with total cash and duration. Below, the ranked board carries peer evidence and
+// three budgets with total cash and duration; a how-to-read strip under the hero states what a
+// rank claims (#1 / #2 / #10 / median implied values) and the evidence-grade scale with row
+// counts per grade. Below, the ranked board carries peer evidence and
 // a farm summary on every row and is sortable and filterable; each protocol has a detail view
 // with the full arithmetic, its traded peers and all farm steps; the Live tokens view holds the
 // traded protocols the multiples are read from, kept apart from the ranking. No network.
@@ -150,6 +152,27 @@
     return el('div', { class: 'hero' }, decomp, farm);
   }
 
+  // ---- how-to-read strip: rank context and the evidence scale, before any click ----
+  function howToRead() {
+    var rows = D.rows;
+    var tenth = rows[Math.min(9, rows.length - 1)];
+    var median = rows[Math.floor((rows.length - 1) / 2)];
+    var grades = { strong: 0, moderate: 0, thin: 0, 'market-only': 0 };
+    rows.forEach(function (r) { if (grades[r.model.evidence_grade] !== undefined) grades[r.model.evidence_grade]++; });
+    return el('section', { class: 'verify' },
+      el('span', { class: 'verify-label', text: 'HOW TO READ THIS BOARD' }),
+      el('span', { class: 'check plain' },
+        'Rank is implied value, highest first \u2014 a model claim if a token were priced like its traded peers today, not a launch prediction: ',
+        el('b', { text: '#1 ' + usd(rows[0].implied_value_usd) }),
+        ' \u00b7 #2 ' + usd(rows[1].implied_value_usd) +
+        ' \u00b7 #' + tenth.rank + ' ' + usd(tenth.implied_value_usd) +
+        ' \u00b7 median #' + median.rank + ' ' + usd(median.implied_value_usd) + '. ' +
+        'Implied = TVL \u00d7 peer multiple (category median shrunk toward the market median) \u00d7 growth \u00d7 maturity. ' +
+        'Evidence grade counts traded peers in the category \u2014 strong \u22658 (' + grades.strong + ' rows), moderate \u22653 (' +
+        grades.moderate + '), thin 1\u20132 (' + grades.thin + '), market-only 0 (' + grades['market-only'] +
+        '): the thinner the grade, the more the row leans on the market median, so read its sensitivity pair in the detail view before trusting the rank.'));
+  }
+
   // ---- board view ----
   var SORTS = {
     rank: function (r) { return r.rank; },
@@ -165,7 +188,7 @@
     app.innerHTML = '';
     app.appendChild(verifyStrip());
     var pristine = s.lane === 'all' && s.cat === 'all' && s.chain === 'all' && !s.q && s.sort === 'rank';
-    if (pristine) app.appendChild(hero());
+    if (pristine) { app.appendChild(hero()); app.appendChild(howToRead()); }
     var cats = [], chains = [], seenC = {}, seenH = {};
     D.rows.forEach(function (r) {
       var c = r.category || 'Uncategorised';
